@@ -167,7 +167,7 @@ function frame() {
   camX += (bx - camX) * Math.min(1, dt * 4); camZ += (bz - camZ) * Math.min(1, dt * 4);
   const hr = (bhdg - 90) * Math.PI / 180;
   let a, dist, hgt, look = 0.5;
-  if (TV.cam === 'high') { a = hr + Math.PI; dist = 55; hgt = 48; look = 0; }
+  if (TV.cam === 'high') { a = hr + Math.PI; dist = 36; hgt = 24; look = 0; }
   else if (TV.cam === 'orbit') { orbit += dt * 0.12; a = orbit; dist = 32; hgt = 9; }
   else { a = hr + Math.PI; dist = 24; hgt = 8; }
   camera.position.set(camX + Math.cos(a) * dist, hgt + 0.4, camZ + Math.sin(a) * dist);
@@ -188,6 +188,9 @@ function boot() {
   renderer.setPixelRatio(1);                       // a Chromecast's GPU is no phone: 1080p at 1x
   landMode = 'natural';
   [boatGroup, jimmyGroup, sparkyGroup].forEach(g => g.visible = true);
+  // name labels read from the couch: half again as big
+  scene.traverse(o => { if (o.isSprite) o.scale.set(6, 1.5, 1); });
+  const _mk = makeNameLabel; makeNameLabel = t => { const sp = _mk(t); sp.scale.set(6, 1.5, 1); return sp; };
   requestAnimationFrame(frame);
   const params = new URLSearchParams(location.search);
   if (window.cast && cast.framework && !params.has('demo')) {

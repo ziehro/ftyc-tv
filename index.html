@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FTYC TV</title>
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b2433;overflow:hidden;cursor:none;font-family:system-ui,sans-serif}
+  #canvas-container canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+  #idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;
+    background:radial-gradient(ellipse at center,#16506e 0%,#0b2433 75%);color:#f0e8c8;transition:opacity .8s}
+  #idle.gone{opacity:0;pointer-events:none}
+  #idle b{font:900 9vh Georgia,serif;letter-spacing:.03em;text-shadow:0 4px 14px #000}
+  #idle i{font:italic 600 3.4vh Georgia,serif;color:#e8c860;margin-top:1vh}
+  #idle span{font:600 3vh system-ui,sans-serif;opacity:.8;margin-top:4vh}
+  #hud{position:absolute;left:3.5vw;bottom:5vh;color:#fff;text-shadow:0 2px 6px #000a;z-index:3;transition:opacity .5s}
+  #hud.stale{opacity:.35}
+  #hud .big{font:800 9vh system-ui,sans-serif;line-height:1}
+  #hud .big small{font-size:3.2vh;font-weight:600;opacity:.8;margin-left:.6vw}
+  #hud .row{font:600 2.8vh system-ui,sans-serif;opacity:.9;margin-top:.8vh}
+  #top{position:absolute;left:3.5vw;top:4.5vh;color:#f0e8c8;z-index:3;text-shadow:0 2px 8px #000}
+  #place{font:800 4.6vh Georgia,serif}
+  #captain{font:600 2.6vh system-ui,sans-serif;opacity:.85}
+  #gold{position:absolute;right:3.5vw;top:4.5vh;font:800 4vh system-ui,sans-serif;color:#ffd54f;text-shadow:0 2px 8px #000;z-index:3}
+  #status{position:absolute;left:50%;top:12vh;transform:translateX(-50%);font:700 3.2vh system-ui,sans-serif;color:#fff;
+    background:#0008;padding:1vh 2vw;border-radius:1vh;z-index:3;transition:opacity .6s}
+  #banner{position:absolute;left:50%;top:30vh;transform:translate(-50%,-2vh);font:800 5vh Georgia,serif;color:#ffe9a8;
+    text-shadow:0 3px 12px #000;opacity:0;transition:all .5s;z-index:4;white-space:nowrap}
+  #banner.on{opacity:1;transform:translate(-50%,0)}
+  #attr{position:absolute;right:1.5vw;bottom:1.5vh;font:500 1.6vh system-ui,sans-serif;color:#fff9;z-index:3}
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div id="idle"><b>FIGHT THE YACHT CLUB</b><i>on the big screen</i><span id="idleMsg">Start sailing on your phone</span></div>
+<div id="top"><div id="place"></div><div id="captain"></div></div>
+<div id="gold"></div>
+<div id="hud"><div class="big"><span id="spd">0.0</span><small>kn</small></div>
+  <div class="row">🧭 <span id="hdg">000°</span> &nbsp; 💨 <span id="wind"></span></div></div>
+<div id="status"></div>
+<div id="banner"></div>
+<div id="attr">Coast &amp; map data © OpenStreetMap contributors · Elevation: Mapzen Terrarium (AWS)</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="tv-pre.js?v=202612131237"></script>
+<script src="ftyc/ftyc-tuning.js?v=202612131237"></script>
+<script src="ftyc/ftyc-config.js?v=202612131237"></script>
+<script src="ftyc/ftyc-scene.js?v=202612131237"></script>
+<script src="ftyc/ftyc-terrain.js?v=202612131237"></script>
+<script src="ftyc/ftyc-boats.js?v=202612131237"></script>
+<script src="ftyc/ftyc-controls.js?v=202612131237"></script>
+<script src="ftyc/ftyc-world.js?v=202612131237"></script>
+<script src="ftyc/ftyc-tiles.js?v=202612131237"></script>
+<script src="ftyc/ftyc-boatbuilder.js?v=202612131237"></script>
+<script src="tv-mid.js?v=202612131237"></script>
+<script src="tv.js?v=202612131237"></script>
+</body>
+</html>

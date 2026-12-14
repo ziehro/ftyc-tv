@@ -100,11 +100,13 @@ function onFrame(m) {
 
 function onMsg(m) {
   if (!m || !m.t) return;
+  TV.lastMsg = Date.now();
   switch (m.t) {
     case 'hi': TV.live = true; $('idle').classList.add('gone'); startVoyage(m); if (m.cam) TV.cam = m.cam; break;
     case 'f': onFrame(m); break;
     case 'msg': banner(String(m.text || '').slice(0, 90)); break;
     case 'cam': TV.cam = m.cam || 'chase'; break;
+    case 'bye': if (TV.bye) TV.bye(2); break;
     case 'menu': TV.live = false; $('idle').classList.remove('gone'); $('idleMsg').textContent = 'Pick a spot and a boat on your phone'; break;
   }
 }
@@ -196,9 +198,29 @@ function boot() {
   if (window.cast && cast.framework && !params.has('demo')) {
     const rc = cast.framework.CastReceiverContext.getInstance();
     rc.addCustomMessageListener(NS, ev => { try { onMsg(typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data); } catch (e) { console.error(e); } });
-    rc.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, () => {
-      TV.live = false; $('idle').classList.remove('gone'); $('idleMsg').textContent = 'Phone disconnected';
+    // No phone left → count down and close, so the Chromecast goes back to its home screen.
+    let byeT = null, byeTick = null;
+    const cancelBye = () => { clearTimeout(byeT); clearInterval(byeTick); byeT = byeTick = null; };
+    const bye = secs => {
+      cancelBye();
+      let left = secs;
+      const show = () => { $('idleMsg').textContent = left > 0 ? 'Phone disconnected · closing in ' + left + ' s' : 'Closing…'; };
+      TV.live = false; $('idle').classList.remove('gone'); show();
+      byeTick = setInterval(() => { left--; show(); }, 1000);
+      byeT = setTimeout(() => { cancelBye(); try { rc.stop(); } catch (e) { window.close(); } }, secs * 1000);
+    };
+    TV.bye = bye;
+    rc.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, ev => {
+      let n = 0; try { n = rc.getSenders().length; } catch (e) { }
+      if (n > 0) return;
+      bye(ev && ev.reason === 'requested_by_sender' ? 3 : 60);
     });
+    rc.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, () => {
+      if (byeT) { cancelBye(); $('idleMsg').textContent = 'Start sailing on your phone'; }
+    });
+    // Phone still connected but nothing sent for 15 min (forgotten in a pocket): close too.
+    setInterval(() => { if (!byeT && Date.now() - (TV.lastMsg || TV.started) > 15 * 60e3) bye(30); }, 30e3);
+    TV.started = Date.now();
     const o = new cast.framework.CastReceiverOptions();
     o.disableIdleTimeout = true;
     o.skipPlayersLoad = true;

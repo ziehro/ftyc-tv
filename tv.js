@@ -33,9 +33,8 @@ function lurkerMesh(name, yacht) {
   let mesh = null;
   try {
     if (yacht && typeof buildYacht === 'function') mesh = buildYacht(0xffffff);
-    else if (name === 'Amphitrite') { mesh = boatGroup.clone(); scene.add(mesh); }
-    else if (name === 'Slide Out') { mesh = jimmyGroup.clone(); scene.add(mesh); }
-    else if (name === 'St. Elmo') { mesh = sparkyGroup.clone(); scene.add(mesh); }
+    else if (name === 'Nereid') { mesh = boatGroup.clone(); mesh.visible = true; scene.add(mesh); }
+    else if (name === 'Sideslip') { mesh = jimmyGroup.clone(); mesh.visible = true; scene.add(mesh); }
     else {
       const u = (typeof UNLOCKABLE_BOATS !== 'undefined') && UNLOCKABLE_BOATS.find(b => b.name === name);
       const fn = u && { dinghy: buildDinghy, dragon: buildDragon, trawler: buildTrawler, catamaran: buildCatamaran, junk: buildJunk }[u.id];
@@ -70,7 +69,10 @@ function syncLurkers(list) {
 function startVoyage(m) {
   const loc = m.loc || {};
   const key = [(+loc.lat).toFixed(5), (+loc.lng).toFixed(5), m.boat].join(',');
-  selectedBoat = m.boat || 'amphitrite';
+  // Older app builds still send the retired ids.
+  selectedBoat = ({ amphitrite: 'nereid', slideout: 'sideslip', stelmo: 'nereid' })[m.boat] || m.boat || 'nereid';
+  [boatGroup, jimmyGroup, sparkyGroup].forEach(g => { g.visible = false; });
+  getPlayerBoatGroup().visible = true;
   $('place').textContent = loc.name || 'Open water';
   $('captain').textContent = m.captain ? 'Captain ' + m.captain : '';
   if (key === TV.locKey) return;
@@ -100,13 +102,11 @@ function onFrame(m) {
 
 function onMsg(m) {
   if (!m || !m.t) return;
-  TV.lastMsg = Date.now();
   switch (m.t) {
     case 'hi': TV.live = true; $('idle').classList.add('gone'); startVoyage(m); if (m.cam) TV.cam = m.cam; break;
     case 'f': onFrame(m); break;
     case 'msg': banner(String(m.text || '').slice(0, 90)); break;
     case 'cam': TV.cam = m.cam || 'chase'; break;
-    case 'bye': if (TV.bye) TV.bye(2); break;
     case 'menu': TV.live = false; $('idle').classList.remove('gone'); $('idleMsg').textContent = 'Pick a spot and a boat on your phone'; break;
   }
 }
@@ -131,13 +131,9 @@ function frame() {
   const P = TV.pb;
   P.x += (TV.b[0] - P.x) * k; P.z += (TV.b[1] - P.z) * k; P.h = lerpAng(P.h, TV.b[2], k); P.spd = TV.b[3] || 0;
   bx = P.x; bz = P.z; bhdg = P.h; bspd = P.spd;   // terrain + tiles follow the game globals
-  if (TV.j) { const J = TV.pj; J.x += (TV.j[0] - J.x) * k; J.z += (TV.j[1] - J.z) * k; J.h = lerpAng(J.h, TV.j[2], k); jx = J.x; jz = J.z; jhdg = J.h; }
-  if (TV.s) { const S = TV.ps; S.x += (TV.s[0] - S.x) * k; S.z += (TV.s[1] - S.z) * k; S.h = lerpAng(S.h, TV.s[2], k); sx = S.x; sz = S.z; shdg = S.h; }
   if (TV.b[2] != null && TV.wind) { windDir = TV.wind[0]; windSpd = TV.wind[1]; }
 
   const pGroup = getPlayerBoatGroup();
-  const ai1 = (selectedBoat === 'amphitrite' || selectedBoat === 'custom' || _unlockableMeshes[selectedBoat]) ? jimmyGroup : boatGroup;
-  const ai2 = selectedBoat === 'stelmo' ? jimmyGroup : sparkyGroup;
   ocean.position.x = bx; ocean.position.z = bz;
   skyMesh.position.x = bx; skyMesh.position.z = bz;
 
@@ -155,8 +151,6 @@ function frame() {
     pGroup.rotation.set(TV.sinkT * 0.4, -(bhdg - 90) * Math.PI / 180, TV.sinkT * 1.4);
   } else { TV.sinkT = 0; pose(pGroup, bx, bz, bhdg, 0.4, 0.15, tvTime); }
   try { const twa = angleToWind(); const yaw = twa < 90 ? -0.7 : 0.35; sailGroup.rotation.y = yaw; mizzenGroup.rotation.y = yaw * 0.8; } catch (e) {}
-  if (TV.pj) pose(ai1, jx, jz, jhdg, 0.42, 0.1, tvTime);
-  if (TV.ps) pose(ai2, sx, sz, shdg, 0.38, 0.12, tvTime);
   for (const [, L] of TV.lurk) {
     L.x += (L.tx - L.x) * k; L.z += (L.tz - L.z) * k;
     if (L.th != null) L.h = lerpAng(L.h, L.th, k * 0.5);
@@ -198,44 +192,24 @@ function boot() {
   if (window.cast && cast.framework && !params.has('demo')) {
     const rc = cast.framework.CastReceiverContext.getInstance();
     rc.addCustomMessageListener(NS, ev => { try { onMsg(typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data); } catch (e) { console.error(e); } });
-    // No phone left → count down and close, so the Chromecast goes back to its home screen.
-    let byeT = null, byeTick = null;
-    const cancelBye = () => { clearTimeout(byeT); clearInterval(byeTick); byeT = byeTick = null; };
-    const bye = secs => {
-      cancelBye();
-      let left = secs;
-      const show = () => { $('idleMsg').textContent = left > 0 ? 'Phone disconnected · closing in ' + left + ' s' : 'Closing…'; };
-      TV.live = false; $('idle').classList.remove('gone'); show();
-      byeTick = setInterval(() => { left--; show(); }, 1000);
-      byeT = setTimeout(() => { cancelBye(); try { rc.stop(); } catch (e) { window.close(); } }, secs * 1000);
-    };
-    TV.bye = bye;
-    rc.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, ev => {
-      let n = 0; try { n = rc.getSenders().length; } catch (e) { }
-      if (n > 0) return;
-      bye(ev && ev.reason === 'requested_by_sender' ? 3 : 60);
+    rc.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, () => {
+      TV.live = false; $('idle').classList.remove('gone'); $('idleMsg').textContent = 'Phone disconnected';
     });
-    rc.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, () => {
-      if (byeT) { cancelBye(); $('idleMsg').textContent = 'Start sailing on your phone'; }
-    });
-    // Phone still connected but nothing sent for 15 min (forgotten in a pocket): close too.
-    setInterval(() => { if (!byeT && Date.now() - (TV.lastMsg || TV.started) > 15 * 60e3) bye(30); }, 30e3);
-    TV.started = Date.now();
     const o = new cast.framework.CastReceiverOptions();
     o.disableIdleTimeout = true;
     o.skipPlayersLoad = true;
     o.customNamespaces = { [NS]: cast.framework.system.MessageType.JSON };
     rc.start(o);
   } else if (params.has('demo')) {
-    // Browser preview: a lap of Maple Bay with Slide Out tagging along and a yacht off the bow.
+    // Browser preview: a lap of Maple Bay with a yacht off the bow.
     const lat = 48.8120, lng = -123.5985;
-    onMsg({ t: 'hi', loc: { name: 'Maple Bay (demo)', lat, lng, hdg: 180 }, boat: params.get('boat') || 'amphitrite', captain: 'Demo', cam: params.get('cam') || 'chase' });
+    onMsg({ t: 'hi', loc: { name: 'Maple Bay (demo)', lat, lng, hdg: 180 }, boat: params.get('boat') || 'nereid', captain: 'Demo', cam: params.get('cam') || 'chase' });
     let t = 0;
     setInterval(() => {
       t += 0.1;
       const r = 60, x = Math.cos(t * 0.05) * r, z = Math.sin(t * 0.05) * r + 20;
       const h = ((t * 0.05) * 180 / Math.PI + 180) % 360;
-      onMsg({ t: 'f', b: [x, z, h, 5.2, 0], j: [x - 25, z + 10, h], s: [-80, 40, 90], w: [220, 12], g: 140,
+      onMsg({ t: 'f', b: [x, z, h, 5.2, 0], w: [220, 12], g: 140,
         l: [['y1', 40 + t, -30, 'Regatta Royale', 1]] });
       if (Math.abs(t % 15) < 0.1) onMsg({ t: 'msg', text: '🏴‍☠️ First to chart these waters' });
     }, 100);

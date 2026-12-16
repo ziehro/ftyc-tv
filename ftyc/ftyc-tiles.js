@@ -299,13 +299,6 @@ function _releaseBoats() {
     waterReachInvalidate();
   }
   startX = bx; startZ = bz;
-  // The AI berths are fixed offsets from the spawn (jx = sp.x - 200 etc), and
-  // inLand() alone couldn't tell a bay from a hayfield 1km inland — which is how
-  // Slide Out ended up parked ashore. Seed the water fill on the player's own
-  // hull now that it's settled, then insist both AI berths are water she could
-  // actually be sailed to.
-  if (!okWater(jx, jz) || Math.hypot(jx - bx, jz - bz) < 160) { const pt = findOpenWaterFar(); jx = pt[0]; jz = pt[1]; }
-  if (!okWater(sx, sz) || Math.hypot(sx - bx, sz - bz) < 160 || Math.hypot(sx - jx, sz - jz) < 40) { const pt = findOpenWaterFar(); sx = pt[0]; sz = pt[1]; }
   const warn = document.getElementById('chart-warn');
   if (warn) warn.style.display = 'none';
   const firstPanel = document.getElementById('chart-first');
@@ -315,14 +308,10 @@ function _releaseBoats() {
   }
   loadCharterFlags();
   // Show throttle / mode toggle based on vessel
-  if (selectedBoat === 'slideout') {
+  if (selectedBoat === 'sideslip') {
     motorMode = true;
     document.getElementById('drive-mode-toggle').style.display = 'none';
     document.getElementById('throttle-panel').style.display = 'flex';
-  } else if (selectedBoat === 'stelmo') {
-    motorMode = false;
-    document.getElementById('drive-mode-toggle').style.display = 'none';
-    document.getElementById('throttle-panel').style.display = 'none';
   } else {
     motorMode = false;
     document.getElementById('drive-mode-toggle').style.display = 'block';
@@ -332,15 +321,6 @@ function _releaseBoats() {
   ROCKS = [];
   for (let i = 0; i < 5; i++) { const pt = findOpenWater(); ROCKS.push({x:pt[0], z:pt[1]-5, r:1.2+Math.random()}); }
   buildRockMeshes(ROCKS);
-  // An empty roll would leave the patrol indexing undefined every frame, so keep
-  // the hardcoded route rather than clear it if the water search came back dry.
-  const wps = generateWaypoints(6);
-  if (wps.length) { jimmyWaypoints.length = 0; wps.forEach(wp => jimmyWaypoints.push(wp)); }
-  jimmyWpIdx = 0;
-  const wps2 = generateWaypoints(6);
-  if (wps2.length) { sparkyWaypoints.length = 0; wps2.forEach(wp => sparkyWaypoints.push(wp)); }
-  sparkyWpIdx = 0;
-  if (typeof fleetAnchorReset === 'function') fleetAnchorReset();
 }
 
 async function _fetchTile(tLat, tLng) {
@@ -462,12 +442,6 @@ async function _fetchTile(tLat, tLng) {
     // Coastline streams in tile by tile, so a boat placed on "water" can find
     // itself inside a landmass that only just loaded. Refloat anyone stranded.
     if (typeof waterReachInvalidate === 'function') waterReachInvalidate();
-    if (_firstTileLoaded && typeof nearestWater === 'function') {
-      // Not just inLand() — a fresh chain can also cut a boat off from the sea
-      // without ever putting it *inside* the band. okWater() catches both.
-      if (!okWater(jx, jz)) { const pt = nearestWater(jx, jz, 90) || findOpenWaterFar(); if (pt) { jx = pt[0]; jz = pt[1]; console.log('[FTYC] new coast enclosed Slide Out — refloated'); } }
-      if (!okWater(sx, sz)) { const pt = nearestWater(sx, sz, 90) || findOpenWaterFar(); if (pt) { sx = pt[0]; sz = pt[1]; console.log('[FTYC] new coast enclosed St. Elmo — refloated'); } }
-    }
 
     // Draw red lines on minimap
     if (!window._minimapCoastlines) window._minimapCoastlines = [];
@@ -537,7 +511,7 @@ function findOpenWaterFar() {
 
 // Patrol routes for the AI fleet. These used to be rolled in a box around the
 // world ORIGIN — the harbour ye first sailed out of — and never rolled again, so
-// sailing a mile off left Slide Out and St. Elmo circling an empty bay forever.
+// sailing a mile off left the old escort boats circling an empty bay forever.
 // The box now centres on a point handed in (the fleet anchor, which follows the
 // player; see updateFleetLeash in ftyc-loop.js). Default centre is the player's
 // own hull, so the first roll at location load is unchanged — he's at the spawn.
@@ -570,8 +544,8 @@ function selectLocation(idx) {
   startX = sp.x; startZ = sp.z + 20;
   bx = startX; bz = startZ; bhdg = sp.hdg;
   bspd = 0;
-  jx = sp.x - 200; jz = sp.z - 140; jhdg = (sp.hdg + 180) % 360;   // Slide Out — ~1km off toward Maple Bay Beach
-  sx = sp.x + 220; sz = sp.z - 180; shdg = (sp.hdg + 90) % 360;    // St. Elmo — ~1km off toward Burgoyne
+  menuOpen = false;   // the voyage starts: unfreeze the sim (card pr98oiio8)
+  if (typeof flushHeldToasts === 'function') flushHeldToasts();
   if (typeof trackLocationUse === 'function') trackLocationUse(LOCATION.name);
   if (typeof trackBoatUse === 'function') trackBoatUse(selectedBoat);
   if (GAME && !GAME.captain) setTimeout(showCaptainCreate, 2000);
@@ -605,12 +579,7 @@ function selectLocation(idx) {
     leafletMap.setView(worldToLatLng(0, 0), 13);
     leafletMap.invalidateSize();
     const boatEl = document.getElementById('lf-boat');
-    const boatNames = { amphitrite: 'Amphitrite', slideout: 'Slide Out', stelmo: 'St. Elmo' };
-    if (boatEl) boatEl.title = selectedBoat === 'amphitrite' ? 'You (Amphitrite)' : 'Amphitrite (AI)';
-    const jimmyEl = document.getElementById('lf-jimmy');
-    if (jimmyEl) jimmyEl.title = selectedBoat === 'slideout' ? 'You (Slide Out)' : 'Slide Out (AI)';
-    const sparkyEl = document.getElementById('lf-sparky');
-    if (sparkyEl) sparkyEl.title = selectedBoat === 'stelmo' ? 'You (St. Elmo)' : 'St. Elmo (AI)';
+    if (boatEl) boatEl.title = 'You';
   }, 50);
   // Reset motor state
   motorMode = false; throttle = 0;

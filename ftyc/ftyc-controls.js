@@ -1,5 +1,5 @@
 // ─── Boat Selection ─────────────────────────────────────────────────────────
-let selectedBoat = 'amphitrite'; // 'amphitrite' | 'slideout' | 'stelmo'
+let selectedBoat = 'nereid'; // 'nereid' | 'sideslip' | 'custom' | unlockable id
 
 function chooseBoat(id) {
   selectedBoat = id;
@@ -159,7 +159,7 @@ bx = startX; bz = startZ;
 
 // Wind shifts
 setInterval(() => {
-  if (windPaused) return;
+  if (windPaused || menuOpen || paused) return;   // no wind shifts behind menus (card pr98oiio8)
   windDir += (Math.random() - 0.5) * 40;
   windSpd = 8 + Math.random() * 10;
 }, 30000);
@@ -217,20 +217,18 @@ function sailSpeed() {
   // Ocean drops can hand ye a Gust in a Bottle — a flat multiplier on whatever
   // the hull would otherwise make. In irons (0) it still returns 0, as it should.
   const boost = (typeof puSpeedMult === 'function') ? puSpeedMult() : 1;
-  if (motorMode || selectedBoat === 'slideout') {
+  if (motorMode || selectedBoat === 'sideslip') {
     return throttle / 100 * 8 * boost; // max 8 knots under power
   }
   const a = angleToWind();
-  const folk = selectedBoat === 'stelmo';
   if (a < 30) return 0;
-  if (a < 60) return windSpd * (folk ? 0.7 : 0.6) * boost;
-  if (a < 120) return windSpd * (folk ? 0.95 : 0.9) * boost;
-  if (a < 150) return windSpd * (folk ? 0.9 : 1.0) * boost;
-  return windSpd * (folk ? 0.6 : 0.7) * boost;
+  if (a < 60) return windSpd * 0.6 * boost;
+  if (a < 120) return windSpd * 0.9 * boost;
+  if (a < 150) return windSpd * 1.0 * boost;
+  return windSpd * 0.7 * boost;
 }
 
 function toggleDriveMode() {
-  if (selectedBoat === 'stelmo') return;
   motorMode = !motorMode;
   const btn = document.getElementById('drive-mode-toggle');
   const panel = document.getElementById('throttle-panel');

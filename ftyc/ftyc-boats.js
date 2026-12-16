@@ -1,4 +1,4 @@
-// ─── Boat (1973 Fuji 35 Ketch) ─────────────────────────────────────────────
+// ─── Nereid (cruising ketch, Cap'n Skip) ──────────────────────────────────
 const boatGroup = new THREE.Group();
 
 // Hull — white fiberglass, ketch is beamier than a sloop
@@ -207,7 +207,7 @@ function playCheers() {
 
 scene.add(boatGroup);
 
-// ─── Jimmy's Boat (1963 JJ Taylor ex-RCMP Cabin Cruiser) ───────────────────
+// ─── Sideslip (cabin cruiser, Jiminy Jibe) ─────────────────────────────────
 const jimmyGroup = new THREE.Group();
 
 // Hull — wide, flat powerboat. Navy blue ex-government paint.
@@ -238,7 +238,7 @@ const jStripeS = jStripeP.clone(); jStripeS.position.z = -0.48;
 jimmyGroup.add(jStripeS);
 
 // Main cabin / forward house — varnished mahogany brightwork over the navy
-// hull, the way the ex-RCMP JJ Taylors were finished. She is NOT white.
+// hull, the way the old patrol cruisers were finished. She is NOT white.
 //
 // Flat colour was tried twice and rejected both times: an untextured box reads
 // as painted plastic at any brown, and the values that stayed dark enough not
@@ -305,7 +305,7 @@ jimmyGroup.add(jRailP);
 const jRailS = jRailP.clone(); jRailS.position.z = -0.49;
 jimmyGroup.add(jRailS);
 
-// No spar of any kind. She is a 1963 JJ Taylor motor cruiser — the tallest
+// No spar of any kind. She is a classic motor cruiser — the tallest
 // thing aboard is now the wheelhouse roof at y=2.205, and that is the point:
 // from any distance a vertical pole on a hull reads as a rig, and this boat has
 // never had one. The old VHF pole was 2.8 long with its tip at y=4.5, standing
@@ -315,10 +315,10 @@ jimmyGroup.add(jRailS);
 // the roof at y≈2.4 and keep it under ~0.5 so it stays gear, not a mast.
 
 // ─── Beer. It is never not aboard. ───────────────────────────────────────────
-// Jimmy always packs a cooler — ftyc-encounter.js keys friend/foe off exactly
+// Sideslip always packs a cooler — ftyc-encounter.js keys friend/foe off exactly
 // that, and his branch there returns true unconditionally. This is that cooler
 // made visible: a static child of jimmyGroup, built once, never toggled,
-// removed or hidden by any code path. If ye can see Slide Out, ye can see the
+// removed or hidden by any code path. If ye can see Sideslip, ye can see the
 // beer. Sat on the aft deck abaft the cabin (cabin ends x=-1.1, transom
 // x=-2.1), on the sheer line the rubrail marks at y=0.92, and inboard of the
 // hull sides which have closed to z=+/-0.51 that far aft.
@@ -368,7 +368,7 @@ jimmyGroup.add(jBeer);
 
 scene.add(jimmyGroup);
 
-// ─── Sparky's Boat (1946 Nordic Folkboat — "St. Elmo") ────────────────────
+// ─── Folkboat mesh (legacy; no longer sailed or shown) ──────────────────────
 const sparkyGroup = new THREE.Group();
 
 const sHullShape = new THREE.Shape();
@@ -463,29 +463,16 @@ function makeNameLabel(text) {
   return sprite;
 }
 
-const amphiLabel = makeNameLabel('Amphitrite');
-amphiLabel.position.set(0, 7.5, 0);
-boatGroup.add(amphiLabel);
+const nereidLabel = makeNameLabel('Nereid');
+nereidLabel.position.set(0, 7.5, 0);
+boatGroup.add(nereidLabel);
 
-const slideLabel = makeNameLabel('Slide Out');
-slideLabel.position.set(0, 5.5, 0);
-jimmyGroup.add(slideLabel);
+const sideslipLabel = makeNameLabel('Sideslip');
+sideslipLabel.position.set(0, 5.5, 0);
+jimmyGroup.add(sideslipLabel);
 
-const sparkyLabel = makeNameLabel('St. Elmo');
-sparkyLabel.position.set(0, 6.5, 0);
-sparkyGroup.add(sparkyLabel);
-
-// Jimmy's patrol waypoints in open ocean south of bay
-const jimmyWaypoints = [
-  [35, 68], [10, 80], [-20, 85], [-40, 72], [-5, 65]
-];
-let jimmyWpIdx = 0;
-let jx = 0, jz = 70, jhdg = 270, jspd = 2.5;
-
-// Sparky's patrol waypoints — different route
-const sparkyWaypoints = [
-  [-30, 55], [15, 45], [40, 60], [5, 75], [-25, 70]
-];
-let sparkyWpIdx = 0;
-let sx = -10, sz = 55, shdg = 180, sspd = 3.0;
-
+// Only the hull ye're sailing is shown (ftyc-boatbuilder.js selectLocation).
+// The two legacy escort boats are gone; the Folkboat mesh is kept only as a
+// reference build and never shown (card prra0me3r).
+jimmyGroup.visible = false;
+sparkyGroup.visible = false;

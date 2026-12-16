@@ -296,10 +296,9 @@ function updateHUD() {
     if (fsv) fsv.textContent = `${bspd.toFixed(1)} kn`;
   }
   document.getElementById('wind').textContent = `Wind: ${Math.round(windDir)}° / ${windSpd.toFixed(0)}kn`;
-  document.getElementById('point').textContent = (motorMode || selectedBoat === 'slideout')
+  document.getElementById('point').textContent = (motorMode || selectedBoat === 'sideslip')
     ? `Engine: ${throttle}%`
     : `Point: ${getPointOfSail(a)}`;
-  if (selectedBoat === 'stelmo') document.getElementById('point').textContent = `Point: ${getPointOfSail(a)}`;
   const [lat, lng] = worldToLatLng(bx, bz);
   const latStr = Math.abs(lat).toFixed(2) + (lat >= 0 ? '°N' : '°S');
   const lngStr = Math.abs(lng).toFixed(2) + (lng >= 0 ? '°E' : '°W');
@@ -486,7 +485,7 @@ function resetAfterSink() {
   sinkTimer = 0;
   bx = startX; bz = startZ; bhdg = LOCATION ? LOCATION.spawn.hdg : 0; bspd = 0;
   const pGroup = (typeof getPlayerBoatGroup === 'function') ? getPlayerBoatGroup() :
-    (selectedBoat === 'amphitrite' ? boatGroup : selectedBoat === 'slideout' ? jimmyGroup : sparkyGroup);
+    (selectedBoat === 'sideslip' ? jimmyGroup : boatGroup);
   pGroup.position.y = 0.4;
   pGroup.rotation.x = 0;
   pGroup.rotation.z = 0;

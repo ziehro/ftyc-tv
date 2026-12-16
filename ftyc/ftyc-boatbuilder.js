@@ -306,9 +306,9 @@ initUnlockableBoats();
 // `prop` decides whether a custom boat motors or sails; `speed` is its max kt.
 const HULL_TYPES = [
   // ── Free starters — modelled on the three default boats ──
-  { id: 'ketch',    name: 'Ketch',         desc: 'Amphitrite-style cruising ketch — main + mizzen', prop: 'sail',  speed: 6.5 },
-  { id: 'cruiser',  name: 'Cabin Cruiser', desc: 'Slide Out-style ex-patrol motor cruiser',         prop: 'motor', speed: 7.5 },
-  { id: 'folkboat', name: 'Folkboat',      desc: "St. Elmo — 1946 Nordic Folkboat sloop",           prop: 'sail',  speed: 6 },
+  { id: 'ketch',    name: 'Ketch',         desc: 'Nereid-style cruising ketch — main + mizzen', prop: 'sail',  speed: 6.5 },
+  { id: 'cruiser',  name: 'Cabin Cruiser', desc: 'Sideslip-style ex-patrol motor cruiser',         prop: 'motor', speed: 7.5 },
+  { id: 'folkboat', name: 'Folkboat',      desc: 'Classic 1946-style Nordic Folkboat sloop',         prop: 'sail',  speed: 6 },
   // ── Unlockables ──
   { id: 'sloop',    name: 'Sloop',      desc: 'Classic single-mast cruiser',          prop: 'sail',  speed: 6.5, unlock: { type: 'rank',    rank: 'Able Seaman', xp: 150 } },
   { id: 'cutter',   name: 'Cutter',     desc: 'Double-headsail coastal raider',       prop: 'sail',  speed: 6.8, unlock: { type: 'rank',    rank: 'Bosun', xp: 350 } },
@@ -656,9 +656,8 @@ initLocation = function() {
 // ─── Hook into animate loop for unlockable/custom boats ──────────────────────
 
 function getPlayerBoatGroup() {
-  if (selectedBoat === 'amphitrite') return boatGroup;
-  if (selectedBoat === 'slideout') return jimmyGroup;
-  if (selectedBoat === 'stelmo') return sparkyGroup;
+  if (selectedBoat === 'nereid') return boatGroup;
+  if (selectedBoat === 'sideslip') return jimmyGroup;
   if (selectedBoat === 'custom' && _customBoatMesh) return _customBoatMesh;
   if (_unlockableMeshes[selectedBoat]) return _unlockableMeshes[selectedBoat];
   return boatGroup;
@@ -668,7 +667,7 @@ function getPlayerBoatGroup() {
 // on every other vessel. Label sprites are the only Sprites on these groups.
 function updateActiveBoatLabels() {
   const active = getPlayerBoatGroup();
-  const groups = [boatGroup, jimmyGroup, sparkyGroup, _customBoatMesh,
+  const groups = [boatGroup, jimmyGroup, _customBoatMesh,
     ...Object.values(_unlockableMeshes)].filter(Boolean);
   groups.forEach(g => {
     g.children.forEach(c => { if (c.isSprite) c.visible = (g !== active); });
@@ -678,25 +677,18 @@ function updateActiveBoatLabels() {
 // Patch the selectLocation to handle new boat types
 const _origSelectLocation = selectLocation;
 selectLocation = function(idx) {
-  // Make all boats visible = false first
+  // Only the hull ye're sailing shows. The legacy escort boats are gone.
   Object.values(_unlockableMeshes).forEach(m => m.visible = false);
   if (_customBoatMesh) _customBoatMesh.visible = false;
-  boatGroup.visible = true;
-  jimmyGroup.visible = true;
-  sparkyGroup.visible = true;
+  boatGroup.visible = false;
+  jimmyGroup.visible = false;
+  sparkyGroup.visible = false;
 
   _origSelectLocation(idx);
 
-  // After location is set, show the right player boat
-  if (_unlockableMeshes[selectedBoat]) {
-    _unlockableMeshes[selectedBoat].visible = true;
-    // Hide one of the default boats (replace Amphitrite)
-    boatGroup.visible = (selectedBoat !== selectedBoat); // hide amphitrite
-    boatGroup.visible = false; // player is on unlockable
-  } else if (selectedBoat === 'custom' && _customBoatMesh) {
-    _customBoatMesh.visible = true;
-    boatGroup.visible = false;
-  }
+  if (_unlockableMeshes[selectedBoat]) _unlockableMeshes[selectedBoat].visible = true;
+  else if (selectedBoat === 'custom' && _customBoatMesh) _customBoatMesh.visible = true;
+  else getPlayerBoatGroup().visible = true;
 
   // Set up motor/sail mode based on boat type
   const unlockable = UNLOCKABLE_BOATS.find(b => b.id === selectedBoat);
@@ -763,7 +755,7 @@ sailSpeed = function() {
 // ─── Keep custom/unlockable drive-mode after tiles load ──────────────────────
 // _releaseBoats() runs ~after tiles finish loading and re-applies the drive UI
 // based on selectedBoat — but its else branch resets motorMode=false and shows
-// the sail/motor toggle for ANY boat other than slideout/stelmo. That clobbers
+// the sail/motor toggle for ANY boat other than the cabin cruiser. That clobbers
 // the motor-mode setup boatbuilder.js performs in selectLocation() for custom
 // cabin cruisers, fishing boats, and motor-only unlockables (Mabel the
 // trawler). Re-apply the right mode here, after the original runs.

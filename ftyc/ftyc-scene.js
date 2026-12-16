@@ -151,4 +151,8 @@ scene.add(ocean);
 
 let landMode = 'natural'; // 'cliffs', 'natural', or 'topo'
 let paused = false;
+// True while a start-up panel (splash, mode pick, vessel or spawn picker) is up.
+// The loop only renders then; toasts, story, lurkers and the clock hold off.
+// Cleared by selectLocation() when the voyage actually starts (card pr98oiio8).
+let menuOpen = true;
 

@@ -60,6 +60,10 @@
         { k:'caWindAmpMin',  label:'Wind swing, calmest',       def:5,     min:0,    max:25,   step:1,    unit:'kn' },
         { k:'caWindAmpSpan', label:'Wind swing, extra random',  def:7,     min:0,    max:25,   step:1,    unit:'kn' },
         { k:'caReachMargin', label:'Full-power reach margin',   def:0.18,  min:0.02, max:0.60, step:0.02, hint:'How far past the foe a 45°/100 shot lands. Lower = tighter, harder' },
+        { k:'caDodgeAcc',    label:'Dodge thrust',              def:0.55,  min:0,    max:2,    step:0.05, unit:'scr/s²', hint:'How hard a swipe or ←/→ shoves yer boat. Scaled by wind + point of sail' },
+        { k:'caDodgeTop',    label:'Dodge top speed',           def:0.16,  min:0.02, max:0.6,  step:0.01, unit:'scr/s', hint:'Best-case (beam reach, fresh breeze) sideways speed' },
+        { k:'caDodgeRange',  label:'Dodge room',                def:0.07,  min:0,    max:0.2,  step:0.005,unit:'of screen', hint:'How far either side of yer station ye can slip' },
+        { k:'caFoeDodge',    label:'Foe dodge chance',          def:0.45,  min:0,    max:1,    step:0.05, hint:'Odds the foe tries to slip a shot that looks like a hit (yacht snobs ×0.6)' },
       ],
     },
     {
@@ -109,7 +113,7 @@
     },
     {
       id: 'fleet', name: '⛵ AI fleet leash', icon: '⛵',
-      note: 'Slide Out and St. Elmo used to patrol one route rolled around the spawn bay and never rolled again — sail off and ye left them behind for good. Their patrol now re-rolls around wherever ye are. Roam wider than the re-anchor gap or they will bunch up on yer transom.',
+      note: 'Legacy: tuned the two fixed escort boats, which are retired (Dec 2026). No effect now.',
       fields: [
         { k:'aiRoamU',      legacy:'AI_ROAM_U',      label:'How far they roam',      def:240,   min:60,   max:800,    step:20,   scale:5, unit:'m' },
         { k:'aiReanchorU',  legacy:'AI_REANCHOR_U',  label:'Ye sail this far, they follow', def:200, min:60, max:800, step:20, scale:5, unit:'m' },
